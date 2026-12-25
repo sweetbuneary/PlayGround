@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#c5dc93" />
+  <title>Jardín a Pies</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&family=Playfair+Display:wght@800;900&display=swap');
+    :root{font-family:Nunito,ui-rounded,system-ui,sans-serif;color:#3c3b2c;background:#dfe9c6;font-synthesis:none;text-rendering:optimizeLegibility}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#f2edcc 0,#d8e5bc 56%,#bfd4a0 100%)}
+    .game-shell{position:relative;width:min(100vw,calc(100vh * 1.55));height:min(100vh,calc(100vw / 1.55));min-height:320px;overflow:hidden;border:8px solid #fff7dc;border-radius:28px;background:#9ac56e;box-shadow:0 20px 60px #516b3c35,0 4px 0 #b6a47c}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    .hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:7px 13px;border-radius:99px;background:#fff7dcce;color:#506144;font-size:12px;font-weight:800;white-space:nowrap;pointer-events:none}
+    @media(max-width:640px){.game-shell{width:100vw;height:100dvh;min-height:0;border:0;border-radius:0}.hint{bottom:calc(112px + env(safe-area-inset-bottom));font-size:10px}}
+  </style>
+</head>
+<body>
+  <main class="game-shell"><canvas id="game" aria-label="Jardín a Pies, juego de jardín"></canvas><div class="hint" id="hint">MUEVE: WASD / FLECHAS · PISA: ESPACIO</div></main>
+  <script type="module">
+    const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),hint=document.querySelector('#hint');
+    let w=0,h=0,dpr=1,scene='title',score=0,lives=3,seconds=50,wave=1,last=0,elapsed=0,bugs=[],flowers=[],bits=[];
+    const girl={x:0,y:0,vx:0,vy:0,dir:1,step:0,stomp:0};
+    const keys=new Set(),touch={x:0,y:0,move:false};let stompHeld=false;
+    const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+    function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!girl.x){girl.x=w*.5;girl.y=h*.68}}
+    new ResizeObserver(resize).observe(canvas);resize();
+    function makeGarden(){flowers=Array.from({length:24},(_,i)=>({x:rand(22,w-22),y:rand(h*.24,h*.92),scale:rand(.65,1.15),c:['#f08ca5','#f9d463','#a5a7df','#fff1d5'][i%4],phase:rand(0,6)}));}
+    function newWave(){bugs=Array.from({length:4+wave*2},()=>({x:rand(30,w-30),y:rand(h*.24,h*.9),vx:rand(-60,60),vy:rand(-55,55),phase:rand(0,6),alive:true}));}
+    function start(){scene='playing';score=0;lives=3;seconds=50;wave=1;bits=[];girl.x=w*.5;girl.y=h*.68;girl.vx=girl.vy=0;makeGarden();newWave();hint.textContent='MUEVE: WASD / FLECHAS · PISA: ESPACIO';}
+    function stomp(){if(scene!=='playing')return;girl.stomp=.38;for(const b of bugs){if(b.alive&&Math.hypot(girl.x-b.x,girl.y-b.y)<48){b.alive=false;score+=100;for(let i=0;i<12;i++)bits.push({x:b.x,y:b.y,vx:rand(-115,115),vy:rand(-125,30),life:1,c:i%2?'#81513a':'#b4cf63'});}}}
+    window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys.add(k);if((k===' '||k==='enter')&&scene!=='playing')start();else if(k===' '&&!e.repeat)stomp();});
+    window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+    canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;if(scene!=='playing'){start();return}if(innerWidth<700&&y>h*.68){if(x<w*.5){touch.move=true;touch.x=x;touch.y=y}else{stompHeld=true;stomp()}}else{touch.move=true;touch.x=x;touch.y=y;}});
+    canvas.addEventListener('pointermove',e=>{if(!touch.move)return;const r=canvas.getBoundingClientRect();touch.x=e.clientX-r.left;touch.y=e.clientY-r.top});
+    function clearPointer(){touch.move=false;stompHeld=false}canvas.addEventListener('pointerup',clearPointer);canvas.addEventListener('pointercancel',clearPointer);
+    function update(dt){elapsed+=dt;if(scene!=='playing')return;seconds-=dt;if(seconds<=0||lives<=0){scene='over';hint.textContent='TOCA PARA VOLVER A INTENTAR';return}
+      let ax=(keys.has('arrowright')||keys.has('d')?1:0)-(keys.has('arrowleft')||keys.has('a')?1:0),ay=(keys.has('arrowdown')||keys.has('s')?1:0)-(keys.has('arrowup')||keys.has('w')?1:0);
+      if(touch.move){let dx=touch.x-girl.x,dy=touch.y-girl.y,l=Math.hypot(dx,dy);if(l>16){ax+=dx/l;ay+=dy/l}}
+      let l=Math.hypot(ax,ay)||1;ax/=l;ay/=l;girl.vx=(girl.vx+ax*460*dt)*Math.pow(.035,dt);girl.vy=(girl.vy+ay*460*dt)*Math.pow(.035,dt);girl.x=clamp(girl.x+girl.vx*dt,24,w-24);girl.y=clamp(girl.y+girl.vy*dt,h*.19,h*.9);if(Math.abs(ax)>.05)girl.dir=Math.sign(ax);if(Math.abs(girl.vx)+Math.abs(girl.vy)>20)girl.step+=dt*12;girl.stomp=Math.max(0,girl.stomp-dt);
+      for(const b of bugs){if(!b.alive)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;b.phase+=dt*5;if(b.x<18||b.x>w-18)b.vx*=-1;if(b.y<h*.19||b.y>h*.92)b.vy*=-1;if(Math.hypot(girl.x-b.x,girl.y-b.y)<27){b.alive=false;lives--;for(let i=0;i<9;i++)bits.push({x:girl.x,y:girl.y,vx:rand(-100,100),vy:rand(-120,20),life:1,c:'#fff1a4'});}}
+      for(const p of bits){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=180*dt;p.life-=dt*1.5}bits=bits.filter(p=>p.life>0);if(bugs.every(b=>!b.alive)){wave++;seconds=Math.min(60,seconds+8);newWave();}
+    }
+    function flower(x,y,s,c,phase){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.strokeStyle='#416c3c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,2);ctx.quadraticCurveTo(2,9,0,17);ctx.stroke();ctx.fillStyle='#6f9b50';ctx.beginPath();ctx.ellipse(-4,11,5,2,-.4,0,7);ctx.fill();ctx.translate(0,0);for(let i=0;i<6;i++){let a=i*Math.PI/3+phase*.03;ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(Math.cos(a)*6,Math.sin(a)*6,4,2.8,a,0,7);ctx.fill()}ctx.fillStyle='#f8d974';ctx.beginPath();ctx.arc(0,0,3.4,0,7);ctx.fill();ctx.restore()}
+    function drawGarden(){ctx.fillStyle='#92c568';ctx.fillRect(0,0,w,h);ctx.fillStyle='#85bb60';for(let row=0;row<Math.ceil(h/45);row++){for(let col=0;col<Math.ceil(w/56);col++){let x=col*56+(row%2)*23+((col*13+row*7)%15),y=row*45+((col*9)%10);ctx.globalAlpha=.14;ctx.fillStyle='#e9efaa';ctx.beginPath();ctx.ellipse(x,y,8,2,-.35,0,7);ctx.fill()}}ctx.globalAlpha=1;ctx.fillStyle='#719e55';ctx.fillRect(0,0,w,h*.17);ctx.fillStyle='#f0e8c8';ctx.beginPath();ctx.moveTo(0,h*.15);ctx.quadraticCurveTo(w*.5,h*.23,w,h*.14);ctx.lineTo(w,h*.19);ctx.quadraticCurveTo(w*.5,h*.29,0,h*.2);ctx.fill();flowers.forEach(f=>flower(f.x,f.y,f.scale,f.c,f.phase));}
+    function drawGirl(){let bob=Math.sin(girl.step)*2;ctx.save();ctx.translate(girl.x,girl.y+bob);ctx.scale(girl.dir,1);ctx.fillStyle='#536c3b35';ctx.beginPath();ctx.ellipse(0,20,23,7,0,0,7);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#5a4234';ctx.fillStyle='#f5a7b7';ctx.beginPath();ctx.roundRect(-15,-19,30,31,10);ctx.fill();ctx.stroke();ctx.fillStyle='#fff5d6';ctx.beginPath();ctx.moveTo(-11,-11);ctx.lineTo(11,-11);ctx.lineTo(8,9);ctx.lineTo(-8,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#a86e49';ctx.beginPath();ctx.arc(0,-27,13,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#593b2c';ctx.beginPath();ctx.ellipse(-7,-31,9,12,.4,0,7);ctx.fill();ctx.fillStyle='#ffd4a7';ctx.beginPath();ctx.arc(2,-27,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#49342d';ctx.beginPath();ctx.arc(6,-29,1.4,0,7);ctx.fill();ctx.fillStyle='#62432f';let swing=Math.sin(girl.step)*2;ctx.fillRect(-11,10+swing,8,11);ctx.fillRect(3,10-swing,8,11);ctx.fillStyle='#fff1c1';ctx.fillRect(-15,19+swing,13,5);ctx.fillRect(2,19-swing,13,5);if(girl.stomp){ctx.strokeStyle='#fff4ae';ctx.lineWidth=4;ctx.globalAlpha=girl.stomp*2;ctx.beginPath();ctx.ellipse(0,15,26+girl.stomp*36,10+girl.stomp*15,0,0,7);ctx.stroke()}ctx.restore()}
+    function drawBug(b){ctx.save();ctx.translate(b.x,b.y+Math.sin(b.phase)*2);ctx.rotate(Math.sin(b.phase)*.14);ctx.strokeStyle='#46382c';ctx.lineWidth=2;for(let s of [-1,1])for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(s*5,i*4);ctx.lineTo(s*14,i*7);ctx.stroke()}ctx.fillStyle='#744a35';ctx.beginPath();ctx.ellipse(0,0,9,13,0,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#986344';ctx.beginPath();ctx.ellipse(0,-8,7,5,0,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='#4a392d';for(let s of [-1,1]){ctx.beginPath();ctx.moveTo(s*3,-11);ctx.quadraticCurveTo(s*9,-21,s*11,-18);ctx.stroke()}ctx.restore()}
+    function text(str,x,y,size,color,font='Nunito'){ctx.fillStyle=color;ctx.font=`900 ${size}px ${font}, sans-serif`;ctx.textAlign='center';ctx.fillText(str,x,y)}
+    function rounded(x,y,ww,hh,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,ww,hh,r);ctx.fill()}
+    function drawHud(){rounded(12,12,w-24,54,18,'#fff8e8e8');ctx.textAlign='left';ctx.fillStyle='#55483a';ctx.font='900 14px Nunito,sans-serif';ctx.fillText('🪳  '+score,w*.05,43);ctx.textAlign='center';ctx.fillText('TIEMPO  '+Math.ceil(seconds),w*.5,43);ctx.textAlign='right';ctx.fillStyle='#d96f83';ctx.fillText('♥ '.repeat(lives).trim(),w*.95,43);rounded(w*.05,54,w*.9,4,3,'#e8dcb8');rounded(w*.05,54,w*.9*clamp(seconds/50,0,1),4,3,'#efa17e');}
+    function drawTouch(){if(innerWidth>=700)return;ctx.globalAlpha=.55;ctx.fillStyle='#fff8dc';ctx.beginPath();ctx.arc(72,h-72,43,0,7);ctx.fill();ctx.fillStyle='#5a744a';text('✥',72,h-64,36,'#5a744a');ctx.beginPath();ctx.arc(w-72,h-72,46,0,7);ctx.fillStyle='#ed9daf';ctx.fill();text('¡PISA!',w-72,h-66,15,'#fff');ctx.globalAlpha=1;}
+    function overlay(){ctx.fillStyle='#30402b66';ctx.fillRect(0,0,w,h);let cardW=Math.min(w-34,470),cardH=286,cx=w/2,cy=h*.49;rounded(cx-cardW/2,cy-cardH/2,cardW,cardH,26,'#fff8e9');flower(cx-cardW/2+36,cy-cardH/2+35,.8,'#ef9aad',0);flower(cx+cardW/2-35,cy-cardH/2+43,.75,'#f6d35f',1);text(scene==='title'?'JARDÍN A PIES':'¡JARDÍN A SALVO!',cx,cy-56,Math.min(36,w*.085),'#40563a','Playfair Display');text(scene==='title'?'Una pequeña heroína. Un gran jardín.':`Puntuación ${score}  ·  Oleada ${wave}`,cx,cy-18,15,'#71634d');text(scene==='title'?'¡Pisa las cucarachas invasoras!':'¡Las flores te lo agradecen!',cx,cy+7,15,'#71634d');rounded(cx-91,cy+31,182,52,26,'#ed9daf');text(scene==='title'?'¡A JUGAR!':'OTRA PARTIDA',cx,cy+64,16,'#fff');text('FLECHAS / WASD para moverte  ·  ESPACIO para pisar',cx,cy+112,Math.min(12,w*.03),'#7c715b');}
+    function render(){drawGarden();for(const p of bits){ctx.globalAlpha=clamp(p.life,0,1);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill()}ctx.globalAlpha=1;bugs.filter(b=>b.alive).forEach(drawBug);drawGirl();drawHud();drawTouch();if(scene!=='playing')overlay();}
+    function loop(now){const dt=Math.min(.035,(now-last)/1000||0);last=now;update(dt);render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
