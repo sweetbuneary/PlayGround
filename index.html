@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#f6b24a">
+  <meta name="description" content="Patio en Guerra: ayuda a Aira, la número 40, a aplastar cucarachas y defender el patio de su casa.">
+  <title>Patio en Guerra · Aira y la invasión de cucarachas</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffc83d'/%3E%3Cellipse cx='32' cy='36' rx='14' ry='18' fill='%231e2947'/%3E%3Cellipse cx='32' cy='22' rx='9' ry='8' fill='%23e8412c'/%3E%3Cpath d='M22 16 12 6M42 16l10-10' stroke='%231e2947' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/aira.png" as="image">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="i-roach" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M25 22C18 16 13 13 7 11M39 22c7-6 12-9 18-11M20 32c-6 0-10 1-15 4M44 32c6 0 10 1 15 4M22 42c-5 3-9 6-11 11M42 42c5 3 9 6 11 11"/>
+        <path d="M26 14C22 8 18 5 12 4M38 14c4-6 8-9 14-10"/>
+      </g>
+      <ellipse cx="32" cy="38" rx="13" ry="17" fill="currentColor"/>
+      <path d="M32 25v27M22 33c6 4 14 4 20 0M21 42c6 4 16 4 22 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="32" cy="24" rx="9.5" ry="8" fill="currentColor"/>
+      <circle cx="28" cy="21" r="2" fill="#ffc83d"/><circle cx="36" cy="21" r="2" fill="#ffc83d"/>
+    </symbol>
+    <symbol id="i-shoe" viewBox="0 0 64 64">
+      <path d="M13 16c0-4 4-6 8-4l7 4c4 2 5 6 8 11 3 4 10 5 16 9 6 4 7 12 1 15-7 4-24 3-34 1-8-2-9-9-7-16 2-6 1-13 1-20Z" fill="currentColor"/>
+      <path d="M22 19c2 8 2 15 2 18M29 23c2 6 2 12 2 14M36 29c2 4 2 8 2 10" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M10 51c10 3 31 4 43-1" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="21" cy="47" r="2.2" fill="#fff"/><circle cx="31" cy="49" r="2.2" fill="#fff"/><circle cx="41" cy="48" r="2.2" fill="#fff"/>
+    </symbol>
+    <symbol id="i-house" viewBox="0 0 64 64">
+      <path d="M8 30 32 9l24 21" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M14 28v25h36V28" fill="currentColor"/>
+      <path d="M27 53V38h10v15" fill="#fff" fill-opacity=".82"/>
+      <rect x="19" y="33" width="6" height="6" rx="1" fill="#fff" fill-opacity=".82"/><rect x="39" y="33" width="6" height="6" rx="1" fill="#fff" fill-opacity=".82"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 64 64">
+      <circle cx="32" cy="34" r="22" fill="currentColor"/>
+      <path d="M32 21v14l9 6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M25 8h14M32 8v5" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 64 64"><path d="M20 10c0-3 3-4 6-2l28 19c3 2 3 6 0 8L26 55c-3 2-6 1-6-2Z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 64 64"><rect x="14" y="10" width="13" height="44" rx="5" fill="currentColor"/><rect x="37" y="10" width="13" height="44" rx="5" fill="currentColor"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 64 64">
+      <path d="M10 25h10L34 13c2-2 6-1 6 3v32c0 4-4 5-6 3L20 39H10c-2 0-4-2-4-4v-6c0-2 2-4 4-4Z" fill="currentColor"/>
+      <path d="M46 22c4 5 4 15 0 20M52 14c8 10 8 26 0 36" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-mute" viewBox="0 0 64 64">
+      <path d="M10 25h10L34 13c2-2 6-1 6 3v32c0 4-4 5-6 3L20 39H10c-2 0-4-2-4-4v-6c0-2 2-4 4-4Z" fill="currentColor"/>
+      <path d="m46 24 12 16M58 24 46 40" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 64 64"><path d="M15 15 49 49M49 15 15 49" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></symbol>
+    <symbol id="i-retry" viewBox="0 0 64 64">
+      <path d="M52 32a20 20 0 1 1-7-15" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <path d="M47 6v14H33" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-bolt" viewBox="0 0 64 64"><path d="M36 5 12 36h16l-3 23 27-35H36Z" fill="currentColor"/></symbol>
+    <symbol id="i-star" viewBox="0 0 64 64"><path d="m32 5 8.4 17 18.8 2.7-13.6 13.2 3.2 18.7L32 47.8 15.2 56.6l3.2-18.7L4.8 24.7 23.6 22Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 64 64">
+      <path d="M18 10h28v14c0 9-6 16-14 16s-14-7-14-16Z" fill="currentColor"/>
+      <path d="M18 14H8c0 11 4 17 12 18M46 14h10c0 11-4 17-12 18M32 40v12M21 56h22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-paw" viewBox="0 0 64 64"><g fill="currentColor"><ellipse cx="32" cy="43" rx="15" ry="12"/><circle cx="13" cy="28" r="6"/><circle cx="24" cy="18" r="6"/><circle cx="40" cy="18" r="6"/><circle cx="51" cy="28" r="6"/></g></symbol>
+  </svg>
+
+  <main id="app" class="app" data-state="menu">
+    <canvas id="game" aria-label="Patio de la casa donde Aira aplasta cucarachas"></canvas>
+    <div class="canvas-shade" aria-hidden="true"></div>
+
+    <!-- ============ MENÚ PRINCIPAL ============ -->
+    <section id="menu" class="screen menu" aria-labelledby="gameTitle">
+      <header class="menu-top">
+        <div class="mini-brand">
+          <span class="mini-brand-mark"><svg><use href="#i-shoe"/></svg></span>
+          <span>PATIO EN GUERRA</span>
+        </div>
+        <div class="top-actions">
+          <button id="btnHow" class="icon-btn js-sound-safe" type="button" aria-label="Cómo jugar">
+            <span class="how-q">?</span>
+          </button>
+          <button id="btnSound" class="icon-btn js-sound" type="button" aria-label="Silenciar sonido" aria-pressed="false">
+            <svg class="ico-sound"><use href="#i-sound"/></svg>
+            <svg class="ico-mute"><use href="#i-mute"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="menu-grid">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span>MISIÓN EN EL PATIO<span class="eyebrow-line"></span></div>
+          <h1 id="gameTitle" class="logo" aria-label="Patio en Guerra">
+            <span class="logo-word logo-patio">PATIO</span>
+            <span class="logo-word logo-en">EN</span>
+            <span class="logo-word logo-guerra">GUERRA</span>
+          </h1>
+          <p class="tagline">Aira se calzó sus botas de fútbol y salió a defender el patio. <strong>¡Ni una cucaracha entra a casa!</strong></p>
+
+          <ul class="mission-list" aria-label="Objetivo del juego">
+            <li>
+              <span class="mission-ico ico-red"><svg><use href="#i-roach"/></svg></span>
+              <span><b>Aplasta 24</b><small>cucarachas</small></span>
+            </li>
+            <li>
+              <span class="mission-ico ico-teal"><svg><use href="#i-house"/></svg></span>
+              <span><b>Protege la puerta</b><small>máx. 4 robos</small></span>
+            </li>
+            <li>
+              <span class="mission-ico ico-gold"><svg><use href="#i-clock"/></svg></span>
+              <span><b>75 segundos</b><small>¡date prisa!</small></span>
+            </li>
+          </ul>
+
+          <div class="cta-row">
+            <button id="btnPlay" class="btn btn-primary btn-xl" type="button">
+              <span>¡A JUGAR!</span>
+              <svg><use href="#i-play"/></svg>
+            </button>
+            <button id="btnHow2" class="btn btn-ghost" type="button">Cómo se juega</button>
+          </div>
+
+          <div class="record-line">
+            <svg><use href="#i-trophy"/></svg>
+            <span>Mejor puntuación: <strong id="bestMenu">0</strong> pts</span>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="sunburst"></div>
+          <div class="hero-blob"></div>
+          <span class="doodle doodle-star s1"><svg><use href="#i-star"/></svg></span>
+          <span class="doodle doodle-star s2"><svg><use href="#i-star"/></svg></span>
+          <span class="doodle doodle-star s3"><svg><use href="#i-star"/></svg></span>
+          <span class="doodle doodle-bolt"><svg><use href="#i-bolt"/></svg></span>
+          <div class="hero-sticker sticker-num"><small>LA</small><b>40</b></div>
+          <div class="hero-sticker sticker-shout">¡PISOTÓN!</div>
+          <img class="hero-aira" src="assets/aira.png" alt="">
+          <div class="hero-plate">
+            <b>AIRA</b>
+            <span>DEFENSORA DEL PATIO</span>
+          </div>
+          <div class="deco-roach dr1"><svg><use href="#i-roach"/></svg></div>
+          <div class="deco-roach dr2"><svg><use href="#i-roach"/></svg></div>
+          <div class="deco-splat ds1"></div>
+          <div class="deco-splat ds2"></div>
+        </div>
+      </div>
+
+      <footer class="menu-foot">
+        <span><kbd>WASD</kbd> / <kbd>Flechas</kbd> mover</span>
+        <span><kbd>Espacio</kbd> pisotón</span>
+        <span><kbd>Shift</kbd> dash</span>
+        <span class="foot-touch">Joystick + botones en pantalla</span>
+      </footer>
+    </section>
+
+    <!-- ============ HUD DE JUEGO ============ -->
+    <section id="hud" class="hud hidden" aria-label="Marcador del juego">
+      <div class="hud-card hud-goal">
+        <span class="hud-goal-ico"><svg><use href="#i-roach"/></svg></span>
+        <div class="hud-goal-body">
+          <div class="hud-label">CUCARACHAS <span class="hide-sm">APLASTADAS</span></div>
+          <div class="hud-goal-num"><b id="squashCount">0</b><span>/ 24</span></div>
+          <div class="goal-bar"><i id="goalFill"></i></div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-pill hud-score"><span>PUNTOS</span><b id="score">0</b></div>
+        <div class="hud-pill hud-timer" id="timerPill"><svg><use href="#i-clock"/></svg><b id="timer">75</b><span>s</span></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-card hud-door" aria-label="Puerta de la casa">
+          <div class="hud-label">CASA <span class="hide-sm">A SALVO</span></div>
+          <div id="doorPips" class="door-pips" aria-hidden="true"></div>
+        </div>
+        <button id="btnPause" class="icon-btn hud-pause" type="button" aria-label="Pausar juego">
+          <svg><use href="#i-pause"/></svg>
+        </button>
+      </div>
+
+      <div id="comboBadge" class="combo-badge" aria-hidden="true">
+        <b id="comboNum">x2</b><span>¡RACHA!</span><i id="comboFill"></i>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- ============ CONTROLES TÁCTILES / ESCRITORIO ============ -->
+    <div id="controls" class="controls hidden">
+      <div id="joystick" class="joystick" aria-label="Joystick de movimiento">
+        <div class="joystick-arrows" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div id="stick" class="stick"></div>
+      </div>
+
+      <div class="desktop-hints" aria-hidden="true">
+        <span><kbd>WASD</kbd><kbd>↑↓←→</kbd> Mover</span>
+        <span><kbd>ESPACIO</kbd> o clic: pisotón</span>
+        <span><kbd>SHIFT</kbd> dash</span>
+      </div>
+
+      <div class="action-buttons">
+        <button id="btnDash" class="action-btn action-dash" type="button" aria-label="Dash">
+          <span class="cooldown-ring"></span>
+          <svg><use href="#i-bolt"/></svg>
+          <b>DASH</b>
+          <kbd>Shift</kbd>
+        </button>
+        <button id="btnStomp" class="action-btn action-stomp" type="button" aria-label="Pisotón">
+          <span class="cooldown-ring"></span>
+          <svg><use href="#i-shoe"/></svg>
+          <b>¡PISOTÓN!</b>
+          <kbd>Espacio</kbd>
+        </button>
+      </div>
+    </div>
+
+    <!-- ============ MODAL CÓMO JUGAR ============ -->
+    <div id="howModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+      <div class="modal-card how-card">
+        <button id="btnHowClose" class="icon-btn modal-x" type="button" aria-label="Cerrar"><svg><use href="#i-close"/></svg></button>
+        <span class="kicker">MANUAL DE DEFENSA</span>
+        <h2 id="howTitle">Cómo se juega</h2>
+        <div class="how-grid">
+          <article class="how-item">
+            <span class="how-num">1</span>
+            <h3>Muévete por el patio</h3>
+            <p>Usa <kbd>WASD</kbd> o <kbd>flechas</kbd>. En el móvil, arrastra el <b>joystick</b>.</p>
+            <div class="how-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+          </article>
+          <article class="how-item">
+            <span class="how-num">2</span>
+            <h3>Da el pisotón</h3>
+            <p>Pulsa <kbd>Espacio</kbd>, haz clic en el patio o usa el botón <b>¡PISOTÓN!</b>. Aplasta todo lo que pille cerca de tus botas.</p>
+            <div class="how-keys"><kbd class="wide">ESPACIO</kbd></div>
+          </article>
+          <article class="how-item">
+            <span class="how-num">3</span>
+            <h3>Haz una racha</h3>
+            <p>Aplasta otra cucaracha enseguida para subir el <b>multiplicador</b>. Las doradas valen 500 puntos y regalan 2 segundos.</p>
+            <div class="how-keys how-stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div>
+          </article>
+          <article class="how-item">
+            <span class="how-num">4</span>
+            <h3>Defiende la puerta</h3>
+            <p>Si una cucaracha llega a la puerta, pierdes una ficha de casa. Con 5 fichas perdidas... ¡invaden la casa y pierdes!</p>
+            <div class="how-keys"><svg class="inline-ico"><use href="#i-house"/></svg><svg class="inline-ico"><use href="#i-house"/></svg><svg class="inline-ico"><use href="#i-house"/></svg></div>
+          </article>
+        </div>
+        <div class="roach-guide">
+          <div class="roach-guide-title">BICHOS DEL PATIO</div>
+          <ul>
+            <li><i class="bug-dot bug-brown"></i><span><b>Común</b> · 100 pts · un pisotón</span></li>
+            <li><i class="bug-dot bug-black"></i><span><b>Veloz</b> · 150 pts · corre que se las pela</span></li>
+            <li><i class="bug-dot bug-big"></i><span><b>Cucarachón</b> · 250 pts · necesita dos pisotones</span></li>
+            <li><i class="bug-dot bug-gold"></i><span><b>Dorada</b> · 500 pts + 2 s · ¡huye asustada!</span></li>
+          </ul>
+        </div>
+        <button id="btnHowOk" class="btn btn-primary" type="button">¡Entendido!</button>
+      </div>
+    </div>
+
+    <!-- ============ MODAL PAUSA ============ -->
+    <div id="pauseModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="modal-card pause-card">
+        <span class="kicker">TIEMPO MUERTO</span>
+        <h2 id="pauseTitle">Pausa</h2>
+        <p>El patio te espera. Las cucarachas también.</p>
+        <div class="pause-actions">
+          <button id="btnResume" class="btn btn-primary" type="button"><svg><use href="#i-play"/></svg><span>Seguir jugando</span></button>
+          <button id="btnRestartPause" class="btn btn-ghost" type="button"><svg><use href="#i-retry"/></svg><span>Reiniciar</span></button>
+          <button id="btnExitPause" class="btn btn-ghost" type="button">Salir al menú</button>
+        </div>
+        <button id="btnSoundPause" class="sound-toggle js-sound" type="button" aria-pressed="false">
+          <svg class="ico-sound"><use href="#i-sound"/></svg><svg class="ico-mute"><use href="#i-mute"/></svg>
+          <span>Sonido activado</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ============ RESULTADO ============ -->
+    <div id="resultModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <div class="modal-card result-card">
+        <div id="resultBurst" class="result-burst" aria-hidden="true"></div>
+        <span id="resultKicker" class="kicker">MISIÓN CUMPLIDA</span>
+        <h2 id="resultTitle">¡Patio a salvo!</h2>
+        <p id="resultSub" class="result-sub"></p>
+        <div id="resultStars" class="result-stars" aria-label="Valoración"></div>
+        <div class="result-rank">
+          <span>RANGO</span>
+          <b id="resultRank">S</b>
+        </div>
+        <div class="result-stats">
+          <div><small>PUNTOS</small><b id="statScore">0</b></div>
+          <div><small>APLASTADAS</small><b id="statSquashed">0</b></div>
+          <div><small>RACHA MÁXIMA</small><b id="statCombo">x1</b></div>
+          <div><small id="statTimeLabel">TIEMPO RESTANTE</small><b id="statTime">0 s</b></div>
+        </div>
+        <div id="statBest" class="result-best"></div>
+        <div class="result-actions">
+          <button id="btnAgain" class="btn btn-primary btn-xl" type="button"><svg><use href="#i-retry"/></svg><span>Jugar otra vez</span></button>
+          <button id="btnMenu" class="btn btn-ghost" type="button">Volver al menú</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="rotateHint" class="rotate-hint" aria-hidden="true">
+    <svg><use href="#i-retry"/></svg><span>Gira el móvil para un patio más ancho</span>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
