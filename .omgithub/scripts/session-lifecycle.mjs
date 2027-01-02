@@ -195,55 +195,7 @@ export function v2PairPage(origin, sessionID) {
     </script>`
 }
 
-async function serve() {
-  const env = process.env, directory = env.OPENCODE_WEB_DIR
-  recordChildren = () => {
-    const path = join(directory, 'lifecycle-children.json')
-    writeFileSync(`${path}.tmp`, JSON.stringify([...children].map(proc => proc.pid)))
-    renameSync(`${path}.tmp`, path)
-  }
-  recordChildren()
-  const upstream = `http://127.0.0.1:${env.OPENCODE_WEB_PORT}`
-  const v2api = createV2Client({ base: upstream, password: env.OPENCODE_PASSWORD })
-  const mainID = () => { try { return readFileSync(join(directory, 'checkpoint-session-id'), 'utf8').trim() } catch { return '' } }
-  const lifecycle = new Lifecycle({
-    save: async (signal, interrupted) => {
-      if (!mainID()) return null
-      await child(process.execPath, [join(env.RUNTIME_DIR, 'scripts/session-checkpoint.mjs'), interrupted ? 'shutdown' : 'save'], { signal })
-      return JSON.parse(readFileSync(join(directory, 'checkpoint-state.json'), 'utf8'))
-    },
-    deploy: async ({ checkpoint, messageID, generation, signal }) => {
-      const appURL = readFileSync(join(directory, 'app-url'), 'utf8').trim()
-      if (!appURL) throw new Error('Preview failed: app tunnel unavailable')
-      await child(process.execPath, [join(env.RUNTIME_DIR, 'scripts/session-deploy.mjs')], { signal, env: { ...env, APP_URL: appURL, CHECKPOINT_COMMIT: checkpoint.commit, CHECKPOINT_GENERATION: checkpoint.generation, MAIN_MESSAGE_ID: messageID, DEPLOYMENT_GENERATION: String(generation) } })
-      writeFileSync(join(directory, 'delivery-activity.json'), JSON.stringify({ at: Date.now() }))
-    },
-    awaiting: async ({ messageID }) => {
-      const id = mainID()
-      if (!id) return false
-      const result = awaitingReply(await v2api.messages(id))
-      if (!result.awaiting || (result.message_id && result.message_id !== messageID)) return false
-      writeFileSync(join(directory, 'awaiting-reply.json'), JSON.stringify({ message_id: messageID, reason: result.reason, since: new Date().toISOString() }))
-      process.stderr.write(`[awaiting-reply] ${messageID} asked a question without changing files; skipping delivery until a reply arrives.\n`)
-      return true
-    },
-    status: async (state, generation, error = '') => {
-      writeFileSync(join(directory, 'deployment-status.json'), JSON.stringify({ state, generation, error, message_id: lifecycle.lastMessage, updated_at: new Date().toISOString() }))
-      if (state === 'working' && existsSync(join(directory, 'active-validation.json'))) {
-        const active = JSON.parse(readFileSync(join(directory, 'active-validation.json'), 'utf8'))
-        await v2api.interrupt(active.id)
-        rmSync(join(directory, 'active-validation.json'), { force: true })
-      }
-      if (!lifecycle.stopping) {
-        try {
-        await registerDeployment(env, state, generation, error)
-        await heartbeat()
-        } catch (error) { process.stderr.write(`Status callback deferred: ${error.message}\n`) }
-      }
-    }
-  })
-  try { lifecycle.generation = Number(JSON.parse(readFileSync(join(directory, 'deployment-status.json'), 'utf8')).generation) || 0 } catch {}
-  const bridge = new V2LifecycleBridge({ api: v2api, lifecycle, sessionID: '' })
+export function createSessionProxy({ env, directory, upstream, mainID, v2api, bridge, heartbeat, reconcile }) {
   let messageGate = Promise.resolve()
   const proxy = createServer(async (req, res) => {
     try {
@@ -296,6 +248,60 @@ async function serve() {
     })
     remote.on('error', () => socket.destroy()); socket.on('error', () => remote.destroy())
   })
+  return proxy
+}
+
+async function serve() {
+  const env = process.env, directory = env.OPENCODE_WEB_DIR
+  recordChildren = () => {
+    const path = join(directory, 'lifecycle-children.json')
+    writeFileSync(`${path}.tmp`, JSON.stringify([...children].map(proc => proc.pid)))
+    renameSync(`${path}.tmp`, path)
+  }
+  recordChildren()
+  const upstream = `http://127.0.0.1:${env.OPENCODE_WEB_PORT}`
+  const v2api = createV2Client({ base: upstream, password: env.OPENCODE_PASSWORD })
+  const mainID = () => { try { return readFileSync(join(directory, 'checkpoint-session-id'), 'utf8').trim() } catch { return '' } }
+  const lifecycle = new Lifecycle({
+    save: async (signal, interrupted) => {
+      if (!mainID()) return null
+      await child(process.execPath, [join(env.RUNTIME_DIR, 'scripts/session-checkpoint.mjs'), interrupted ? 'shutdown' : 'save'], { signal })
+      return JSON.parse(readFileSync(join(directory, 'checkpoint-state.json'), 'utf8'))
+    },
+    deploy: async ({ checkpoint, messageID, generation, signal }) => {
+      const appURL = readFileSync(join(directory, 'app-url'), 'utf8').trim()
+      if (!appURL) throw new Error('Preview failed: app tunnel unavailable')
+      await child(process.execPath, [join(env.RUNTIME_DIR, 'scripts/session-deploy.mjs')], { signal, env: { ...env, APP_URL: appURL, CHECKPOINT_COMMIT: checkpoint.commit, CHECKPOINT_GENERATION: checkpoint.generation, MAIN_MESSAGE_ID: messageID, DEPLOYMENT_GENERATION: String(generation) } })
+      writeFileSync(join(directory, 'delivery-activity.json'), JSON.stringify({ at: Date.now() }))
+    },
+    awaiting: async ({ messageID }) => {
+      const id = mainID()
+      if (!id) return false
+      const result = awaitingReply(await v2api.messages(id))
+      if (!result.awaiting || (result.message_id && result.message_id !== messageID)) return false
+      writeFileSync(join(directory, 'awaiting-reply.json'), JSON.stringify({ message_id: messageID, reason: result.reason, since: new Date().toISOString() }))
+      process.stderr.write(`[awaiting-reply] ${messageID} asked a question without changing files; skipping delivery until a reply arrives.\n`)
+      return true
+    },
+    status: async (state, generation, error = '') => {
+      writeFileSync(join(directory, 'deployment-status.json'), JSON.stringify({ state, generation, error, message_id: lifecycle.lastMessage, updated_at: new Date().toISOString() }))
+      if (state === 'working' && existsSync(join(directory, 'active-validation.json'))) {
+        const active = JSON.parse(readFileSync(join(directory, 'active-validation.json'), 'utf8'))
+        await v2api.interrupt(active.id)
+        rmSync(join(directory, 'active-validation.json'), { force: true })
+      }
+      if (!lifecycle.stopping) {
+        try {
+        await registerDeployment(env, state, generation, error)
+        await heartbeat()
+        } catch (error) { process.stderr.write(`Status callback deferred: ${error.message}\n`) }
+      }
+    }
+  })
+  try { lifecycle.generation = Number(JSON.parse(readFileSync(join(directory, 'deployment-status.json'), 'utf8')).generation) || 0 } catch {}
+  const bridge = new V2LifecycleBridge({ api: v2api, lifecycle, sessionID: '' })
+  const proxy = createSessionProxy({ env, directory, upstream, mainID, v2api, bridge,
+    heartbeat: () => heartbeat(), reconcile })
   let registration = Promise.resolve()
   // Retry readiness every 2.5 s for up to 30 s per new set of unreachable URLs instead of waiting 30 s.
   const fast = { key: '', until: 0, timer: null }

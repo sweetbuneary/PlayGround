@@ -521,9 +521,7 @@ jobs:
             const fs = require('node:fs');
             const number = Number(process.env.TRIGGER_ISSUE_NUMBER);
             const statuses = ['in progress', 'validating', 'complete', 'failed'];
-            const prepared = process.env.OMGITHUB_HOST === 'colab' ? JSON.parse(process.env.LABELS_JSON) : null;
             for (const status of statuses) {
-              if (prepared && !prepared.includes(status)) continue;
               try {
                 await github.rest.issues.removeLabel({
                   owner: process.env.TARGET_OWNER, repo: process.env.TARGET_REPO,
@@ -624,6 +622,8 @@ jobs:
           key: frp-0.71.1-${{ runner.os }}-${{ runner.arch }}-${{ github.workflow_sha }}
       - name: Start OpenCode web UI and Cloudflare tunnel
         id: opencode_web
+        env:
+          GH_TOKEN: ${{ github.token }}
         if: env.SSH_ONLY_REQUEST != 'true'
         shell: bash
         working-directory: ${{ env.PROJECT_DIR }}
@@ -812,7 +812,6 @@ jobs:
           esac
           /usr/bin/time -p bash "$RUNTIME_DIR/scripts/download-frp.sh" "$FRP_VERSION" "$FRP_ASSET" "$OPENCODE_WEB_DIR" "$RUNNER_TEMP/frp-cache"
           export OPENCODE_CONTROL_PORT OPENCODE_WEB_PORT
-          export GH_TOKEN='${{ github.token }}'
           nohup node "$RUNTIME_DIR/scripts/session-lifecycle.mjs" > "$OPENCODE_WEB_DIR/lifecycle.log" 2>&1 &
           printf '%s\n' "$!" > "$OPENCODE_WEB_DIR/lifecycle.pid"
           /usr/bin/time -p node "$RUNTIME_DIR/scripts/worker-tunnel.mjs" start
@@ -852,7 +851,7 @@ jobs:
             require(`${process.env.RUNTIME_DIR}/.github/scripts/github-rate-observer.cjs`).attach(github, process.env.OPENCODE_WEB_DIR);
             const number = Number(process.env.TRIGGER_ISSUE_NUMBER);
             const [labelsResponse, issueResponse] = await Promise.all([
-              process.env.OMGITHUB_HOST === 'colab' ? null : github.rest.issues.listLabelsOnIssue({
+              github.rest.issues.listLabelsOnIssue({
                 owner: process.env.TARGET_OWNER,
                 repo: process.env.TARGET_REPO,
                 issue_number: number,
@@ -866,7 +865,7 @@ jobs:
                 issue_number: number
               })
             ]);
-            const names = (labelsResponse?.data ?? issueResponse.data.labels).map(({ name }) => name);
+            const names = labelsResponse.data.map(({ name }) => name);
             const modelLabels = names.filter((name) => name.startsWith('model/'));
             if (modelLabels.length > 1) {
               core.setFailed(`Expected at most one model/* label, found: ${modelLabels.join(', ')}`);
@@ -874,8 +873,6 @@ jobs:
             }
             const { parseIssueRequest } = await import(`${process.env.RUNTIME_DIR}/scripts/issue-request.mjs`);
             let { modelList } = parseIssueRequest(issueResponse.data);
-            // A Retry can move an existing Actions issue to Colab.
-            if (process.env.OMGITHUB_HOST === 'colab') modelList = modelList?.filter(row => row.route !== 'warp');
             const { resolveRunModels } = await import(`${process.env.RUNTIME_DIR}/scripts/run-with-model-fallback.mjs`);
             const fusionEnabled = /^[a-f0-9]{40}$/.test(String(process.env.FUSION_PLUGIN_COMMIT || ''));
             let live = null;
